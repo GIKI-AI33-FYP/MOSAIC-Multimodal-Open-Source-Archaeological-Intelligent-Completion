@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mosaic-artifact-reconstruction"
+version = "0.1.0"
+description = "Multimodal deep learning for digital reconstruction of fragmented archaeological artifacts"
+readme = "README.md"
+requires-python = ">=3.9"
+# License intentionally unset: the team should confirm GIKI's IP policy for FYP
+# work before declaring one. Add it here and as a LICENSE file once decided.
+authors = [
+    { name = "Bushrah Zulfiqar" },
+    { name = "Ammar Riaz" },
+    { name = "Hamza Elahi" },
+    { name = "Taaha Shabbir" },
+]
+keywords = ["point-cloud-completion", "archaeology", "multimodal", "cultural-heritage"]
+
+# The core deliberately depends on very little: torch + numpy + pyyaml is
+# enough to train, evaluate and run every ablation. Everything else is an
+# extra, so a fresh clone always imports and the test suite always runs.
+dependencies = [
+    "torch>=2.0",
+    "numpy>=1.24",
+    "pyyaml>=6.0",
+    "scipy>=1.10",
+    "tqdm>=4.65",
+]
+
+[project.optional-dependencies]
+# Mesh IO and surface sampling - needed only to ingest raw meshes.
+geometry = ["trimesh>=4.0", "open3d>=0.17"]
+# CLIP and TrOCR.
+models = ["transformers>=4.40", "huggingface_hub>=0.23", "pillow>=10.0"]
+# Inscription detection/recognition backends.
+inscription = ["opencv-python>=4.8", "pytesseract>=0.3.10"]
+# Gradio demo.
+demo = ["gradio>=4.0", "plotly>=5.18"]
+# Experiment tracking and figures.
+viz = ["matplotlib>=3.7", "wandb>=0.16"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.4"]
+all = [
+    "mosaic-artifact-reconstruction[geometry,models,inscription,demo,viz,dev]",
+]
+
+[tool.setuptools.packages.find]
+include = ["mosaic*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: tests that take more than a few seconds",
+    "requires_download: tests that need HuggingFace weights (skipped by default)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:torch.*",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+    "B008",  # function calls in defaults are fine for our config builders
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]         # sys.path setup before imports
+"experiments/*" = ["E402"]   # same

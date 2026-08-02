@@ -1,0 +1,48 @@
+# Inscription branch configuration (Taaha's stream).
+#
+# Zero-shot evaluation:
+#   python experiments/run_inscription.py --config configs/inscription.yaml \
+#       --images data/inscriptions/images --labels data/inscriptions/labels.csv
+#
+# The detector x recogniser grid from the FYP plan is a --set sweep:
+#   --set inscription.detector.name=craft inscription.recognizer.name=trocr
+
+experiment:
+  name: inscription_zero_shot
+  notes: "CRAFT/MSER + TrOCR zero-shot baseline on epigraphic images."
+  tags: [inscription, zero-shot]
+
+seed: 42
+output_dir: runs/inscription/zero_shot
+
+inscription:
+  detector:
+    name: mser                # mser | craft | sam
+    # For CRAFT: pip install craft-text-detector, then
+    #   name: craft
+    #   text_threshold: 0.7
+    #   link_threshold: 0.4
+    #   cuda: true
+    min_area: 100
+    max_area_ratio: 0.5
+    group_lines: true
+    max_regions: 32
+
+  recognizer:
+    name: trocr               # trocr | tesseract | echo
+    model_name: microsoft/trocr-base-printed
+    device: cpu               # cuda when available
+    num_beams: 1
+    batch_size: 8
+    preprocess: true          # CLAHE relief enhancement - itself an ablation
+
+  crop_padding: 6
+  reading_order: reading
+  join: " "
+
+# Text normalisation applied before scoring. expand_epigraphic strips EDH
+# editorial markup ([], (), <>) so the model is scored on the reading a human
+# epigrapher would produce rather than on punctuation it cannot see.
+# State this in the thesis: it moves CER by 10-20 points.
+metrics:
+  normalize: true

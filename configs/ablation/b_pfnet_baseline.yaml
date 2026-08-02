@@ -1,0 +1,30 @@
+# Ablation B - PF-Net style global encoder, no image branch.
+#
+# The weaker geometry baseline from the FYP plan. Isolates the value of
+# patch-token attention: same decoder, same data, same schedule, only the
+# encoder changes.
+
+_base_: ../base.yaml
+
+experiment:
+  name: b_pfnet_baseline
+  notes: "PF-Net multi-scale global encoder + transformer decoder."
+  tags: [ablation, geometry-only, baseline]
+
+output_dir: runs/ablation/b_pfnet_baseline
+
+data:
+  render_images: false
+
+model:
+  geometry_encoder:
+    name: pfnet
+    embed_dim: 384
+    latent_dim: 1024
+    scales: [2048, 1024, 512]
+  image_encoder:
+    name: none
+  fusion:
+    name: none
+  decoder:
+    name: transformer

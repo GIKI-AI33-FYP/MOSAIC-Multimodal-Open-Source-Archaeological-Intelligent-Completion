@@ -1,0 +1,31 @@
+# Ablation C - naive concatenation fusion with frozen CLIP.
+#
+# Answers: does *any* visual information help, before we ask whether spatial
+# attention is what matters?
+
+_base_: ../base.yaml
+
+experiment:
+  name: c_fusion_concat
+  notes: "PoinTr encoder + frozen CLIP ViT-B/32 (pooled) + concat fusion."
+  tags: [ablation, fusion, concat]
+
+output_dir: runs/ablation/c_fusion_concat
+
+data:
+  render_images: true
+
+model:
+  geometry_encoder:
+    name: pointr
+  image_encoder:
+    name: clip
+    model_name: openai/clip-vit-base-patch32
+    frozen: true
+    output: pooled            # one 512-d vector per view
+  fusion:
+    name: concat
+    vis_dim: 512
+    pool: mean
+  decoder:
+    name: transformer

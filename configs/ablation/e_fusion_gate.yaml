@@ -1,0 +1,30 @@
+# Ablation E - feature-wise gated fusion.
+#
+# The cheap middle ground between concat (C) and cross-attention (D). If E
+# matches D, the thesis should say so plainly: the gain came from conditioning
+# on visual features at all, not from spatial attention.
+
+_base_: ../base.yaml
+
+experiment:
+  name: e_fusion_gate
+  notes: "PoinTr encoder + frozen CLIP (pooled) + sigmoid feature gating."
+  tags: [ablation, fusion, gate]
+
+output_dir: runs/ablation/e_fusion_gate
+
+data:
+  render_images: true
+
+model:
+  geometry_encoder:
+    name: pointr
+  image_encoder:
+    name: clip
+    frozen: true
+    output: pooled
+  fusion:
+    name: gate
+    vis_dim: 512
+  decoder:
+    name: transformer

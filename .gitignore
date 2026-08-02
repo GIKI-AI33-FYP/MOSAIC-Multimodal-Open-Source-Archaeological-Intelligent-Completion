@@ -216,3 +216,32 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- MOSAIC ---------------------------------------------------------------
+# Training outputs: checkpoints, logs, per-epoch history, resolved configs.
+runs/
+outputs/
+*.pt
+*.pth
+*.ckpt
+
+# Datasets and derived artifacts. Raw scans and baked point clouds are large
+# and licensed by their sources; keep them out of git and record provenance in
+# data/README.md instead.
+data/raw/
+data/processed/
+data/cache/
+*.ply
+*.pcd
+*.obj
+*.stl
+*.glb
+!docs/**/*.ply
+
+# Experiment tracking
+wandb/
+mlruns/
+
+# Gradio / HuggingFace caches
+.gradio/
+flagged/

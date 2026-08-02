@@ -1,0 +1,47 @@
+# MOSAIC dependencies.
+#
+# Split into tiers on purpose. The core is enough to train, evaluate and run
+# every ablation in configs/; everything below it is optional and imported
+# lazily, so a missing package produces an actionable message at the point of
+# use rather than an ImportError at startup.
+#
+#   pip install -r requirements.txt
+#
+# For a GPU build of PyTorch, install torch first from pytorch.org with the
+# CUDA index URL that matches your driver - pip's default wheel is CPU-only
+# on Windows:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+
+# --- core: required -------------------------------------------------------
+torch>=2.0
+numpy>=1.24
+pyyaml>=6.0
+scipy>=1.10            # Hungarian EMD, convex hull for viewpoint fragmentation
+tqdm>=4.65
+
+# --- geometry IO: needed to ingest raw meshes -----------------------------
+trimesh>=4.0           # mesh loading + surface sampling
+open3d>=0.17           # .pcd IO (PCN) and interactive visualisation
+
+# --- pretrained models ----------------------------------------------------
+transformers>=4.40     # CLIP vision tower, TrOCR
+huggingface_hub>=0.23
+pillow>=10.0
+
+# --- inscription branch ---------------------------------------------------
+opencv-python>=4.8     # MSER detection, CLAHE relief enhancement
+# craft-text-detector>=0.4.3   # uncomment for the CRAFT detector (~80 MB weights)
+# pytesseract>=0.3.10          # also needs a system tesseract install + 'lat' pack
+
+# --- demo -----------------------------------------------------------------
+gradio>=4.0
+plotly>=5.18           # interactive 3D point cloud viewer in the demo
+
+# --- experiment tracking and figures --------------------------------------
+matplotlib>=3.7
+wandb>=0.16
+
+# --- development ----------------------------------------------------------
+pytest>=7.4
+pytest-cov>=4.1
+ruff>=0.4

@@ -1,0 +1,29 @@
+# Ablation F - FoldingNet decoder (no attention over encoder memory).
+#
+# Decoder-side floor. Combined with A this isolates the decoder's contribution
+# independently of the encoder's.
+
+_base_: ../base.yaml
+
+experiment:
+  name: f_decoder_folding
+  notes: "PoinTr encoder + global-feature folding decoder."
+  tags: [ablation, decoder, folding]
+
+output_dir: runs/ablation/f_decoder_folding
+
+data:
+  render_images: false
+
+model:
+  geometry_encoder:
+    name: pointr
+  image_encoder:
+    name: none
+  fusion:
+    name: none
+  decoder:
+    name: folding
+    num_coarse: 128
+    grid_size: 4
+    hidden_dim: 512

@@ -1,0 +1,26 @@
+# Ablation A - geometry-only baseline (PoinTr-style encoder, no image branch).
+#
+# The reference row every other configuration is measured against. If a later
+# row does not beat this one, that is the finding; report it.
+
+_base_: ../base.yaml
+
+experiment:
+  name: a_geometry_only
+  notes: "PoinTr-style encoder + transformer decoder. No visual input."
+  tags: [ablation, geometry-only]
+
+output_dir: runs/ablation/a_geometry_only
+
+data:
+  render_images: false        # skip rendering entirely - it is pure overhead here
+
+model:
+  geometry_encoder:
+    name: pointr
+  image_encoder:
+    name: none
+  fusion:
+    name: none
+  decoder:
+    name: transformer

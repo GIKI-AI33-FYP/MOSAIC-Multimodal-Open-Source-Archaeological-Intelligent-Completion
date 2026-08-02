@@ -1,0 +1,38 @@
+# Ablation D - cross-attention fusion. The proposed method.
+#
+# Differs from C on exactly one axis: fusion.name. Everything else - encoder,
+# decoder, CLIP variant, schedule, data - is held fixed, so a difference in CD
+# is attributable to the fusion mechanism and nothing else.
+#
+# Uses CLIP *patch* tokens rather than the pooled vector: pooled features would
+# give cross-attention nothing spatial to attend over, which would make the
+# comparison against concat meaningless.
+
+_base_: ../base.yaml
+
+experiment:
+  name: d_fusion_cross_attention
+  notes: "PoinTr encoder + frozen CLIP patch tokens + gated cross-attention."
+  tags: [ablation, fusion, cross-attention, proposed]
+
+output_dir: runs/ablation/d_fusion_cross_attention
+
+data:
+  render_images: true
+
+model:
+  geometry_encoder:
+    name: pointr
+  image_encoder:
+    name: clip
+    model_name: openai/clip-vit-base-patch32
+    frozen: true
+    output: patch             # 49 patch tokens per view, 768-d
+  fusion:
+    name: cross_attention
+    vis_dim: 768
+    num_heads: 8
+    num_layers: 1
+    gated: true               # zero-init gate; see CrossAttentionFusion docstring
+  decoder:
+    name: transformer

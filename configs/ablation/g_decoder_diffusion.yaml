@@ -1,0 +1,54 @@
+# Ablation G - conditional DDPM decoder (FYP-II decoder comparison).
+#
+# Read mosaic/models/decoder/diffusion.py before reporting anything from this
+# config: it is a simplified conditional DDPM, NOT LION, and inference costs
+# num_steps forward passes per sample.
+#
+# Things to record for the thesis, beyond CD/EMD:
+#   * training curves for both decoders on the same axes (stability is the
+#     actual research question here, not just final CD)
+#   * wall-clock inference time per sample
+#   * whether reducing num_steps at sampling time degrades quality gracefully
+
+_base_: ../base.yaml
+
+experiment:
+  name: g_decoder_diffusion
+  notes: "PoinTr encoder + conditional point DDPM decoder. Simplified, not LION."
+  tags: [ablation, decoder, diffusion, phase-2]
+
+output_dir: runs/ablation/g_decoder_diffusion
+
+data:
+  render_images: false
+  n_complete: 2048            # match the decoder's point budget
+
+model:
+  geometry_encoder:
+    name: pointr
+  image_encoder:
+    name: none
+  fusion:
+    name: none
+  decoder:
+    name: diffusion
+    num_points: 2048
+    dim: 256
+    depth: 4
+    num_heads: 4
+    num_steps: 100
+    beta_schedule: cosine
+    self_attention: false     # O(N*M) instead of O(N^2) - fits 6 GB VRAM
+    sampling: ddim            # 25 steps instead of 100 at eval time
+    ddim_steps: 25
+
+loss:
+  noise_weight: 1.0
+  # Chamfer terms are computed and logged but not back-propagated when the
+  # decoder is diffusion - see CompletionLoss.
+
+trainer:
+  # Diffusion needs a longer schedule than the transformer decoder to converge.
+  # Report both curves at equal *wall-clock* as well as equal epochs.
+  epochs: 400
+  monitor: cd_l1_x1000

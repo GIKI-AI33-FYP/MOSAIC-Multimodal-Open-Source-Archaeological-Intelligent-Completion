@@ -1,0 +1,139 @@
+# MOSAIC base configuration.
+#
+# Every other config inherits from this via `_base_: base.yaml` and overrides
+# only what its experiment changes. Keep this file's defaults conservative and
+# put anything experiment-specific in the child config, so a diff between two
+# ablation configs shows exactly one thing.
+#
+# Override anything from the CLI without editing a file:
+#   python experiments/train.py --config configs/base.yaml \
+#       --set model.fusion.name=cross_attention trainer.epochs=200
+
+experiment:
+  name: base
+  notes: "Shared defaults - not meant to be run directly."
+  tags: []
+
+seed: 42
+deterministic: false          # true for the final thesis runs (slower)
+device: auto                  # auto | cuda | cpu | cuda:0
+output_dir: runs/base
+
+# ----------------------------------------------------------------------
+# Data
+# ----------------------------------------------------------------------
+data:
+  name: toy_shapes            # toy_shapes | shapenet55 | pcn | breaking_bad |
+                              # artifact_mesh | point_cloud_dir
+  n_partial: 2048             # input points fed to the model
+  n_complete: 8192            # ground-truth resolution
+  normalize: unit_sphere
+  batch_size: 16
+  num_workers: 4
+  render_images: false        # set true for any config with an image encoder
+  render:
+    image_size: 224
+    elevations: [20.0]
+    azimuths: [0.0, 90.0, 180.0, 270.0]
+    point_radius: 2
+    mode: depth               # depth | silhouette
+
+  train:
+    fragmenter:
+      name: composite         # mixture of damage processes - see fragmentation.py
+      keep_ratio: [0.35, 0.75]
+    transforms:
+      - name: random_rotate_z
+      - name: random_scale
+        scale_range: [0.9, 1.1]
+      - name: jitter
+        sigma: 0.005
+    n_samples: 2048           # toy_shapes only
+
+  val:
+    # Deterministic and un-augmented: model selection must compare models,
+    # not fragment-sampling luck.
+    fragmenter:
+      name: composite
+      keep_ratio: [0.4, 0.6]
+    transforms: []
+    n_samples: 256
+
+  test:
+    fragmenter:
+      name: composite
+      keep_ratio: [0.4, 0.6]
+    transforms: []
+    n_samples: 512
+
+# ----------------------------------------------------------------------
+# Model - the four swappable axes
+# ----------------------------------------------------------------------
+model:
+  name: mosaic_completion
+
+  geometry_encoder:
+    name: pointr              # pointr | pfnet | pointnet
+    num_groups: 128
+    group_size: 32
+    embed_dim: 384
+    depth: 6
+    num_heads: 6
+    drop_path: 0.1
+    local_k: 16               # 0 disables kNN-masked local attention
+
+  image_encoder:
+    name: none                # none | clip | simple_cnn | resnet50
+
+  fusion:
+    name: none                # none | concat | cross_attention | gate
+
+  decoder:
+    name: transformer         # transformer | folding | diffusion
+    num_coarse: 128
+    grid_size: 4              # dense points = num_coarse * grid_size^2 = 2048
+    depth: 4
+    num_heads: 6
+    fold_scale: 0.05
+
+# ----------------------------------------------------------------------
+# Optimisation
+# ----------------------------------------------------------------------
+loss:
+  coarse_weight: 1.0
+  fine_weight: 1.0
+  norm: l1                    # l1 = PCN/PoinTr convention
+  emd_weight: 0.0             # expensive; enable only as an ablation
+  repulsion_weight: 0.0
+
+optimizer:
+  name: adamw
+  lr: 0.0001
+  weight_decay: 0.05
+
+scheduler:
+  name: cosine
+  warmup_epochs: 5
+  min_lr_ratio: 0.01
+
+trainer:
+  epochs: 200
+  grad_clip: 1.0
+  amp: true                   # ignored on CPU
+  log_interval: 20
+  val_interval: 1
+  save_interval: 0            # >0 to keep periodic snapshots
+  early_stopping_patience: 30
+  monitor: cd_l1_x1000
+  monitor_mode: min
+
+eval:
+  thresholds: [0.005, 0.01, 0.02]
+  compute_emd: false          # enable for final test-set numbers
+  per_category: true
+
+wandb:
+  enabled: false
+  project: mosaic
+  entity: null
+  mode: online

@@ -1,0 +1,60 @@
+# Tiny CPU-runnable configuration.
+#
+# Purpose: prove the whole pipeline works end to end in ~1 minute before
+# committing hours of GPU time. Run this after every non-trivial change:
+#
+#   python experiments/train.py --config configs/smoke.yaml
+#
+# These numbers are meaningless as results. Nothing from a smoke run goes in
+# the thesis.
+
+_base_: base.yaml
+
+experiment:
+  name: smoke
+  notes: "End-to-end pipeline check on toy shapes. Not a result."
+
+output_dir: runs/smoke
+device: cpu
+
+data:
+  n_partial: 512
+  n_complete: 1024
+  batch_size: 4
+  num_workers: 0
+  render_images: true
+  render:
+    image_size: 64
+    elevations: [20.0]
+    azimuths: [0.0, 180.0]
+  train:
+    n_samples: 32
+  val:
+    n_samples: 16
+
+model:
+  geometry_encoder:
+    num_groups: 32
+    group_size: 16
+    embed_dim: 96
+    depth: 2
+    num_heads: 4
+  image_encoder:
+    name: simple_cnn          # offline: no HuggingFace download
+    out_dim: 64
+    width: 16
+    depth: 3
+  fusion:
+    name: cross_attention
+    num_heads: 4
+  decoder:
+    num_coarse: 32
+    grid_size: 4              # 32 * 16 = 512 dense points
+    depth: 2
+    num_heads: 4
+
+trainer:
+  epochs: 3
+  amp: false
+  log_interval: 2
+  early_stopping_patience: 0
