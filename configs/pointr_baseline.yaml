@@ -1,0 +1,49 @@
+# Baseline geometry-only config. Fusion/inscription/demo blocks are left as
+# null placeholders -- this task only trains/evaluates the PoinTr geometry
+# encoder+decoder, no cross-modal fusion, no diffusion decoder, no
+# inscription pipeline, no Gradio demo.
+
+geometry_encoder:
+  name: pointr
+  # Model hyperparameters -- mirror cfgs/ShapeNet55_models/PoinTr.yaml
+  # upstream (the config tied to the CD=1.09e-3 pretrained checkpoint).
+  # See models/geometry/PoinTr/PoinTr_ShapeNet55_original.yaml for the
+  # original file this was derived from.
+  model:
+    NAME: PoinTr
+    num_pred: 6144
+    num_query: 96
+    knn_layer: 1
+    trans_dim: 384
+  num_input_points: 2048
+  # Path to the upstream ShapeNet-55 pretrained checkpoint (PoinTr_ShapeNet55.pth).
+  # Download link is in models/geometry/colab_bootstrap.sh. Leave null until
+  # you've downloaded it -- code that needs it will error clearly if unset.
+  pretrained_ckpt: null
+
+image_encoder: null   # out of scope for this task
+fusion: null           # out of scope for this task
+decoder: transformer    # PoinTr's built-in folding decoder (see geometry_encoder.model)
+text_detector: null     # out of scope for this task
+text_recognizer: null   # out of scope for this task
+
+data:
+  fragments_dir: data/datasets/fragments   # output of data/preprocessing/fragment_generator.py
+  num_points: 2048
+  train_split: 0.8
+
+training:
+  # NOTE: real training needs CUDA (see models/geometry/pointr_adapted.py
+  # docstring). device=cpu is only for a tiny smoke test on a couple of
+  # dummy shapes to prove the training loop's plumbing is correct.
+  device: cuda
+  batch_size: 8
+  epochs: 50
+  lr: 0.0005
+  weight_decay: 0.0005
+  checkpoint_out: experiments/checkpoints/pointr_finetuned.pth
+  log_every: 10
+
+evaluation:
+  metrics: [cd_l1, cd_l2, emd]
+  test_split: 0.2
